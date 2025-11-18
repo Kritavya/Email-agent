@@ -5,11 +5,7 @@ import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-try:
-    from openai import AsyncOpenAI
-except ImportError:
-    AsyncOpenAI = None
-
+from ..ai_provider import AIProviderFactory
 from ..config import settings
 from ..models import Email, EmailCategory, EmailRule, RuleCondition
 from ..rules import BuiltinRules, RulesEngine
@@ -23,7 +19,7 @@ class CategorizerAgent:
 
     def __init__(self):
         self.rules_engine = RulesEngine()
-        self.openai_client: Optional[AsyncOpenAI] = None
+        self.ai_provider = None
         self.stats: Dict[str, Any] = {
             "emails_processed": 0,
             "rules_applied": 0,
@@ -32,7 +28,7 @@ class CategorizerAgent:
             "last_processing": None,
         }
         self._initialize_builtin_rules()
-        self._initialize_ai_client()
+        self._initialize_ai_provider()
 
     def _initialize_builtin_rules(self):
         """Initialize with built-in categorization rules."""
@@ -43,18 +39,18 @@ class CategorizerAgent:
         except Exception as e:
             logger.error(f"Failed to load built-in rules: {str(e)}")
 
-    def _initialize_ai_client(self) -> None:
-        """Initialize OpenAI client for AI categorization."""
+    def _initialize_ai_provider(self) -> None:
+        """Initialize AI provider for categorization."""
         try:
-            if AsyncOpenAI and settings.openai_api_key:
-                self.openai_client = AsyncOpenAI(api_key=settings.openai_api_key)
-                logger.info("OpenAI client initialized for categorization")
+            self.ai_provider = AIProviderFactory.get_provider()
+            if self.ai_provider:
+                logger.info(f"AI provider '{settings.ai_provider}' initialized for categorization")
             else:
                 logger.warning(
-                    "No OpenAI API key provided - AI categorization disabled"
+                    f"AI provider '{settings.ai_provider}' not available - AI categorization disabled"
                 )
         except Exception as e:
-            logger.error(f"Failed to initialize OpenAI client: {str(e)}")
+            logger.error(f"Failed to initialize AI provider: {str(e)}")
 
     async def categorize_emails(
         self, emails: List[Email], custom_rules: Optional[List[EmailRule]] = None
@@ -149,10 +145,10 @@ class CategorizerAgent:
             return False
 
     async def _apply_ml_categorization(self, email: Email) -> Email:
-        """Apply AI-based categorization using OpenAI."""
+        """Apply AI-based categorization."""
         try:
-            # If OpenAI is available, use AI for intelligent categorization
-            if self.openai_client and (
+            # If AI provider is available, use AI for intelligent categorization
+            if self.ai_provider and (
                 email.category == EmailCategory.PRIMARY or not email.category
             ):
                 ai_category = await self._categorize_with_ai(email)
@@ -171,7 +167,7 @@ class CategorizerAgent:
             return email
 
     async def _categorize_with_ai(self, email: Email) -> Optional[EmailCategory]:
-        """Categorize email using OpenAI."""
+        """Categorize email using AI provider."""
         try:
             # Prepare email data for analysis
             email_content = {
@@ -185,9 +181,8 @@ class CategorizerAgent:
             # Create categorization prompt
             prompt = self._create_categorization_prompt(email_content)
 
-            # Call OpenAI API
-            response = await self.openai_client.chat.completions.create(
-                model=settings.openai_model,
+            # Call AI provider
+            response_text = await self.ai_provider.chat_completion(
                 messages=[
                     {
                         "role": "system",
@@ -199,7 +194,10 @@ class CategorizerAgent:
                 temperature=0.1,
             )
 
-            content = response.choices[0].message.content.strip().lower()
+            if not response_text:
+                return None
+
+            content = response_text.strip().lower()
 
             # Parse the AI response
             category = self._parse_ai_category_response(content)

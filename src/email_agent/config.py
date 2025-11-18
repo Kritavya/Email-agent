@@ -30,6 +30,12 @@ class Settings(BaseSettings):
 
     anthropic_api_key: Optional[str] = Field(None, env="ANTHROPIC_API_KEY")
     anthropic_model: str = Field("claude-3-sonnet-20240229", env="ANTHROPIC_MODEL")
+    
+    gemini_api_key: Optional[str] = Field(None, env="GEMINI_API_KEY")
+    gemini_model: str = Field("gemini-1.5-flash", env="GEMINI_MODEL")
+    
+    # AI Provider Configuration
+    ai_provider: str = Field("gemini", env="AI_PROVIDER")  # openai, anthropic, gemini
 
     # Google Gmail API
     google_client_id: Optional[str] = Field(None, env="GOOGLE_CLIENT_ID")

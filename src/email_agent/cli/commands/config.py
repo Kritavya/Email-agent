@@ -36,12 +36,20 @@ def show():
         table.add_row("Briefs Directory", str(settings.briefs_dir))
         table.add_row("Log Level", settings.log_level)
         table.add_row(
+            "AI Provider",
+            settings.ai_provider,
+        )
+        table.add_row(
             "OpenAI API Key",
             "Set" if settings.openai_api_key else "Not Set",
         )
         table.add_row(
             "Anthropic API Key",
             "Set" if settings.anthropic_api_key else "Not Set",
+        )
+        table.add_row(
+            "Gemini API Key",
+            "Set" if settings.gemini_api_key else "Not Set",
         )
         table.add_row(
             "Google Client ID",
@@ -269,6 +277,54 @@ def save_to_env(key: str, value: str):
         env_content.append(f"{key}={value}")
 
     env_file.write_text("\n".join(env_content) + "\n")
+
+
+@app.command()
+def set_ai_provider():
+    """Set the AI provider for email processing."""
+    from ...ai_provider import AIProviderFactory
+    from ...config import settings
+
+    console.print(
+        Panel.fit(
+            "[bold cyan]AI Provider Configuration[/bold cyan]\n"
+            "Select which AI provider to use for email categorization and processing.",
+            border_style="cyan",
+        )
+    )
+
+    # Get available providers
+    available_providers = AIProviderFactory.get_available_providers()
+
+    if not available_providers:
+        console.print(
+            "\n[red]No AI providers are currently available.[/red]\n"
+            "Please configure at least one API key in your .env file:\n"
+            "  - OPENAI_API_KEY for OpenAI\n"
+            "  - ANTHROPIC_API_KEY for Anthropic Claude\n"
+            "  - GEMINI_API_KEY for Google Gemini"
+        )
+        return
+
+    console.print("\n[bold]Available Providers:[/bold]")
+    for provider in available_providers:
+        current = " (current)" if provider == settings.ai_provider else ""
+        console.print(f"  - {provider}{current}")
+
+    # Select provider
+    provider = Prompt.ask(
+        "\nSelect AI provider",
+        choices=available_providers,
+        default=settings.ai_provider if settings.ai_provider in available_providers else available_providers[0],
+    )
+
+    # Update .env file
+    save_to_env("AI_PROVIDER", provider)
+
+    console.print(f"\n[green]✓[/green] AI provider set to: [cyan]{provider}[/cyan]")
+    console.print(
+        "\n[yellow]Note:[/yellow] Restart the application for changes to take effect."
+    )
 
 
 @app.command()

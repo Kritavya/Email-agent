@@ -1,5 +1,12 @@
 """Main CLI interface for Email Agent."""
 
+import warnings
+
+# Suppress warnings from dependencies
+warnings.filterwarnings("ignore", category=UserWarning, module="crewai")
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+warnings.filterwarnings("ignore", module="pydantic")
+
 import asyncio
 import json
 import logging
@@ -47,8 +54,8 @@ app = typer.Typer(
 app.add_typer(init.app, name="init", help="Initialize and configure Email Agent")
 app.add_typer(pull.app, name="pull", help="Pull and sync emails from connectors")
 app.add_typer(brief.app, name="brief", help="Generate and view daily briefs")
-app.add_typer(rules.app, name="rule", help="Manage categorization rules")
-app.add_typer(categories.app, name="cat", help="View and manage email categories")
+app.add_typer(rules.app, name="rules", help="Manage categorization rules")
+app.add_typer(categories.app, name="categories", help="View and manage email categories")
 app.add_typer(config.app, name="config", help="Manage configuration and connectors")
 app.add_typer(status.app, name="status", help="View system status and statistics")
 app.add_typer(inbox.app, name="inbox", help="Smart inbox and AI triage management")

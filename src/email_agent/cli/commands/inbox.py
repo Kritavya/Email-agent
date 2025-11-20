@@ -69,8 +69,8 @@ def tune(
 
 @app.command()
 def feedback(
-    email_id: str = typer.Option(..., help="ID of the email to provide feedback on"),
-    correct_decision: str = typer.Option(
+    email_id: str = typer.Argument(..., help="ID of the email to provide feedback on"),
+    correct_decision: str = typer.Argument(
         ...,
         help="Correct triage decision: priority_inbox, regular_inbox, auto_archive, spam_folder",
     ),
@@ -78,7 +78,10 @@ def feedback(
         "manual_correction", help="Description of user action taken"
     ),
 ):
-    """Provide feedback to improve triage accuracy."""
+    """Provide feedback to improve triage accuracy.
+    
+    Example: email-agent inbox feedback abc123 priority_inbox
+    """
     asyncio.run(_provide_feedback(email_id, correct_decision, user_action))
 
 

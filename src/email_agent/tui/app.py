@@ -86,35 +86,72 @@ class EmailList(DataTable):
 class EmailDetails(RichLog):
     """Widget for displaying email details."""
 
+    @staticmethod
+    def _escape_markup(text: str) -> str:
+        """Escape square brackets to prevent markup interpretation."""
+        if not text:
+            return ""
+        return str(text).replace("[", "\\[").replace("]", "\\]")
+
     def show_email(self, email: Email):
         """Display email details."""
+        from rich.text import Text
+        
         self.clear()
 
-        self.write(f"[bold cyan]Subject:[/bold cyan] {email.subject}")
-        self.write(f"[bold cyan]From:[/bold cyan] {email.sender}")
-        self.write(f"[bold cyan]Date:[/bold cyan] {email.date}")
-        self.write(f"[bold cyan]Category:[/bold cyan] {email.category.value.title()}")
-        self.write(f"[bold cyan]Priority:[/bold cyan] {email.priority.value.title()}")
+        # Use Text objects to properly mix styled and plain text
+        subject_line = Text()
+        subject_line.append("Subject: ", style="bold cyan")
+        subject_line.append(email.subject)
+        self.write(subject_line)
+        
+        sender_line = Text()
+        sender_line.append("From: ", style="bold cyan")
+        sender_line.append(str(email.sender))
+        self.write(sender_line)
+        
+        date_line = Text()
+        date_line.append("Date: ", style="bold cyan")
+        date_line.append(str(email.date))
+        self.write(date_line)
+        
+        category_line = Text()
+        category_line.append("Category: ", style="bold cyan")
+        category_line.append(email.category.value.title(), style="yellow")
+        self.write(category_line)
+        
+        priority_line = Text()
+        priority_line.append("Priority: ", style="bold cyan")
+        priority_line.append(email.priority.value.title(), style="yellow")
+        self.write(priority_line)
 
         if email.tags:
-            self.write(f"[bold cyan]Tags:[/bold cyan] {', '.join(email.tags)}")
+            tags_line = Text()
+            tags_line.append("Tags: ", style="bold cyan")
+            tags_line.append(', '.join(email.tags), style="magenta")
+            self.write(tags_line)
 
         if email.summary:
-            self.write("\n[bold green]AI Summary:[/bold green]")
-            self.write(f"[dim]{email.summary}[/dim]")
+            self.write("")
+            self.write(Text("AI Summary:", style="bold green"))
+            self.write(email.summary)
 
         if email.action_items:
-            self.write("\n[bold yellow]Action Items:[/bold yellow]")
+            self.write("")
+            self.write(Text("Action Items:", style="bold yellow"))
             for item in email.action_items:
-                self.write(f"• {item}")
+                item_text = Text()
+                item_text.append("• ")
+                item_text.append(item)
+                self.write(item_text)
 
-        self.write("\n[bold cyan]Body:[/bold cyan]")
+        self.write("")
+        self.write(Text("Body:", style="bold cyan"))
         if email.body_text:
-            self.write(
-                email.body_text[:1000] + ("..." if len(email.body_text) > 1000 else "")
-            )
+            body = email.body_text[:1000] + ("..." if len(email.body_text) > 1000 else "")
+            self.write(body)
         else:
-            self.write("[dim]No text content[/dim]")
+            self.write(Text("No text content", style="dim"))
 
 
 class SmartInboxView(Vertical):
@@ -646,11 +683,15 @@ class SettingsPanel(Vertical):
         yield Label("AI Model:")
         yield Select(
             [
-                ("gpt-4o-mini", "gpt-4o-mini"),
-                ("gpt-4o", "gpt-4o"),
-                ("gpt-3.5-turbo", "gpt-3.5-turbo"),
+                ("Gemini 2.5 Flash", "gemini-2.5-flash"),
+                ("Gemini 1.5 Pro", "gemini-1.5-pro"),
+                ("GPT-4o", "gpt-4o"),
+                ("GPT-4o Mini", "gpt-4o-mini"),
+                ("GPT-3.5 Turbo", "gpt-3.5-turbo"),
+                ("Claude 3.5 Sonnet", "claude-3-5-sonnet-20241022"),
+                ("Claude 3 Opus", "claude-3-opus-20240229"),
             ],
-            value="gpt-4o-mini",
+            value="gemini-2.5-flash",
             id="ai-model-select",
         )
         yield Label("")
